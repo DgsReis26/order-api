@@ -1,67 +1,108 @@
-# Order & Coupons API
+# 🚀 Order & Coupons API
 
-RESTful API construída com **FastAPI** e **Pydantic** para gestão de pedidos em memória com cálculo automático de descontos via cupões, organizada em módulos e acompanhada de suíte de testes automatizados com **pytest**.
+API REST desenvolvida com **Python, FastAPI e Pydantic** para gerenciamento de pedidos e aplicação automática de cupons de desconto.
 
-## Estrutura do Projeto
+Projeto pessoal desenvolvido para praticar conceitos de desenvolvimento backend, construção de APIs REST, validação de dados e testes automatizados.
+
+## 🛠️ Tecnologias utilizadas
+
+- Python
+- FastAPI
+- Pydantic
+- Pytest
+- HTTPX
+
+## ✨ Funcionalidades
+
+- Criação de pedidos.
+- Consulta de todos os pedidos.
+- Consulta de pedidos por ID.
+- Remoção de pedidos.
+- Aplicação automática de cupons de desconto.
+- Cálculo de subtotal, desconto e valor total.
+- Validação de dados.
+- Testes automatizados.
+
+## 🎟️ Cupons disponíveis
+
+| Cupom  | Desconto                                      |
+| ------ | --------------------------------------------- |
+| SAVE10 | 10% sobre o subtotal                          |
+| OFF20  | Desconto fixo de 20, limitado ao subtotal     |
+
+## 📂 Estrutura do projeto
 
 ```text
 order-api/
 ├── app/
-│   ├── __init__.py
-│   ├── main.py       # Endpoints da API e gestão em memória
-│   ├── models.py     # Modelos Pydantic (OrderCreate, OrderResponse)
-│   └── coupons.py    # Regras e cálculo de descontos por cupão
+│   ├── main.py
+│   ├── models.py
+│   └── coupons.py
 ├── tests/
 │   └── test_orders.py
+├── requirements.txt
 └── README.md
 ```
 
-## Como Executar
+## ⚙️ Como executar
 
-1. **Criar e ativar o ambiente virtual:**
+### 1. Clone o repositório
+
+```bash
+git clone https://github.com/DgsReis26/order-api.git
+cd order-api
+```
+
+### 2. Crie um ambiente virtual
 
 ```bash
 python -m venv .venv
-# Windows (PowerShell):
+```
+
+### 3. Ative o ambiente virtual
+
+Windows PowerShell:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
-# Linux / macOS:
+```
+
+Linux/macOS:
+
+```bash
 source .venv/bin/activate
 ```
 
-2. **Instalar dependências:**
+### 4. Instale as dependências
 
 ```bash
-pip install fastapi uvicorn pytest httpx
+pip install -r requirements.txt
 ```
 
-3. **Iniciar o servidor:**
+### 5. Execute a API
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-A documentação interativa fica disponível em `http://127.0.0.1:8000/docs`.
+A documentação interativa estará disponível em:
 
-## Endpoints Principais
+[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-* `GET /health` — Verifica o estado da API (`{"status": "ok"}`).
-* `POST /orders` — Cria um pedido (`201 Created`) e calcula `subtotal`, `discount` e `total`.
-* `GET /orders` — Lista todos os pedidos.
-* `GET /orders/{order_id}` — Obtém um pedido específico (`404` se não existir).
-* `DELETE /orders/{order_id}` — Remove um pedido (`204 No Content`).
+## 🧪 Testes automatizados
 
-## Cupões Disponíveis
-
-* `SAVE10` — Desconto percentual de **10%** sobre o `subtotal`.
-* `OFF20` — Desconto fixo de **20.0** (limitado ao valor do `subtotal`).
-* Códigos inválidos devolvem `400 Bad Request` (`Invalid coupon code`).
-
-## Testes Automatizados
-
-Com o ambiente virtual ativo na raiz do projeto, executa:
+Para executar os testes:
 
 ```bash
 python -m pytest -v
 ```
 
-> **Nota:** A persistência é feita em memória (`orders_db`), pelo que os dados são reiniciados quando o servidor ou a suíte de testes são executados.
+## 📌 Observação
+
+Os pedidos são armazenados em memória. Portanto, os dados são reiniciados quando o servidor é encerrado.
+
+## 👨‍💻 Autor
+
+**Douglas Reis**
+
+GitHub: [@DgsReis26](https://github.com/DgsReis26)
