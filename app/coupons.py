@@ -1,12 +1,14 @@
 from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
-COUPONS: dict[str, tuple[str, float]] = {
-    "SAVE10": ("percent", 10.0),
-    "OFF20": ("fixed", 20.0),
-}
+from app.db_models import Coupon
 
 
-def calculate_discount(subtotal: float, coupon_code: str | None) -> tuple[str | None, float]:
+def calculate_discount(
+    db: Session,
+    subtotal: float,
+    coupon_code: str | None,
+) -> tuple[str | None, float]:
     if coupon_code is None:
         return None, 0.0
 
@@ -14,15 +16,23 @@ def calculate_discount(subtotal: float, coupon_code: str | None) -> tuple[str | 
     if not normalized_code:
         return None, 0.0
 
-    coupon = COUPONS.get(normalized_code)
+    coupon = (
+        db.query(Coupon)
+        .filter(Coupon.code == normalized_code)
+        .first()
+    )
+
     if coupon is None:
         raise HTTPException(status_code=400, detail="Invalid coupon code")
 
-    discount_type, value = coupon
-    if discount_type == "percent":
-        discount = round(subtotal * (value / 100.0), 2)
+    if coupon.discount_type == "percent":
+        discount = round(
+            subtotal * (coupon.discount_value / 100.0),
+            2,
+        )
     else:
-        discount = round(value, 2)
+        discount = round(coupon.discount_value, 2)
 
     discount = min(discount, subtotal)
-    return normalized_code, discount
+
+    return coupon.code, discount

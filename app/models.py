@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class OrderCreate(BaseModel):
@@ -10,6 +10,8 @@ class OrderCreate(BaseModel):
 
 
 class OrderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     customer_id: int
     item: str
@@ -19,3 +21,12 @@ class OrderResponse(BaseModel):
     subtotal: float
     discount: float
     total: float
+
+
+class CouponResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    discount_type: str
+    discount_value: float

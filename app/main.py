@@ -1,19 +1,72 @@
-from fastapi import FastAPI, HTTPException
 
+from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy.orm import Session
+
+from app import db_models
+from app.database import Base, engine, get_db, SessionLocal
 from app.coupons import calculate_discount
-from app.models import OrderCreate, OrderResponse
-
-app = FastAPI(title="Order & Coupons API", version="0.3.0")
-
-orders_db: list[OrderResponse] = []
-next_id = 1
+from app.models import OrderCreate, OrderResponse, CouponResponse
 
 
-def find_order(order_id: int) -> OrderResponse:
-    for order in orders_db:
-        if order.id == order_id:
-            return order
-    raise HTTPException(status_code=404, detail="Order not found")
+Base.metadata.create_all(bind=engine)
+
+
+def seed_coupons():
+    db = SessionLocal()
+
+    try:
+        coupons = [
+            {
+                "code": "SAVE10",
+                "discount_type": "percent",
+                "discount_value": 10.0,
+            },
+            {
+                "code": "OFF20",
+                "discount_type": "fixed",
+                "discount_value": 20.0,
+            },
+        ]
+
+        for coupon_data in coupons:
+            existing_coupon = (
+                db.query(db_models.Coupon)
+                .filter(db_models.Coupon.code == coupon_data["code"])
+                .first()
+            )
+
+            if existing_coupon is None:
+                db.add(db_models.Coupon(**coupon_data))
+
+        db.commit()
+
+    finally:
+        db.close()
+
+
+seed_coupons()
+
+
+app = FastAPI(
+    title="Order & Coupons API",
+    version="0.3.0",
+)
+
+
+def find_order(order_id: int, db: Session) -> db_models.Order:
+    order = (
+        db.query(db_models.Order)
+        .filter(db_models.Order.id == order_id)
+        .first()
+    )
+
+    if order is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found",
+        )
+
+    return order
 
 
 @app.get("/health")
@@ -21,15 +74,29 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/coupons", response_model=list[CouponResponse])
+def list_coupons(
+    db: Session = Depends(get_db),
+) -> list[db_models.Coupon]:
+    return db.query(db_models.Coupon).all()
+
+
 @app.post("/orders", response_model=OrderResponse, status_code=201)
-def create_order(payload: OrderCreate) -> OrderResponse:
-    global next_id
+def create_order(
+    payload: OrderCreate,
+    db: Session = Depends(get_db),
+) -> OrderResponse:
     subtotal = round(payload.quantity * payload.unit_price, 2)
-    applied_code, discount = calculate_discount(subtotal, payload.coupon_code)
+
+    applied_code, discount = calculate_discount(
+        db,
+        subtotal,
+        payload.coupon_code,
+    )
+
     total = round(max(0.0, subtotal - discount), 2)
 
-    order = OrderResponse(
-        id=next_id,
+    order = db_models.Order(
         customer_id=payload.customer_id,
         item=payload.item,
         quantity=payload.quantity,
@@ -39,22 +106,35 @@ def create_order(payload: OrderCreate) -> OrderResponse:
         discount=discount,
         total=total,
     )
-    next_id += 1
-    orders_db.append(order)
+
+    db.add(order)
+    db.commit()
+    db.refresh(order)
+
     return order
 
 
 @app.get("/orders", response_model=list[OrderResponse])
-def list_orders() -> list[OrderResponse]:
-    return orders_db
+def list_orders(
+    db: Session = Depends(get_db),
+) -> list[db_models.Order]:
+    return db.query(db_models.Order).all()
 
 
 @app.get("/orders/{order_id}", response_model=OrderResponse)
-def get_order(order_id: int) -> OrderResponse:
-    return find_order(order_id)
+def get_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+) -> db_models.Order:
+    return find_order(order_id, db)
 
 
 @app.delete("/orders/{order_id}", status_code=204)
-def delete_order(order_id: int) -> None:
-    order = find_order(order_id)
-    orders_db.remove(order)
+def delete_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+) -> None:
+    order = find_order(order_id, db)
+
+    db.delete(order)
+    db.commit()

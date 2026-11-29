@@ -1,7 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-import app.main as main_module
+from app.database import SessionLocal
+from app.db_models import Order
 from app.main import app
 
 client = TestClient(app)
@@ -9,11 +10,16 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def reset_state():
-    main_module.orders_db.clear()
-    main_module.next_id = 1
+    db = SessionLocal()
+
+    db.query(Order).delete()
+    db.commit()
+
     yield
-    main_module.orders_db.clear()
-    main_module.next_id = 1
+
+    db.query(Order).delete()
+    db.commit()
+    db.close()
 
 
 def test_health_check():
@@ -141,3 +147,15 @@ def test_get_and_delete_order_flow():
     not_found = client.get(f"/orders/{order_id}")
     assert not_found.status_code == 404
     assert not_found.json()["detail"] == "Order not found"
+
+
+def test_list_coupons():
+    response = client.get("/coupons")
+
+    assert response.status_code == 200
+
+    data = response.json()
+    codes = [coupon["code"] for coupon in data]
+
+    assert "SAVE10" in codes
+    assert "OFF20" in codes
