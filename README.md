@@ -64,14 +64,14 @@ cd order-api
 
 ### 2. Criar e ativar o ambiente virtual
 
-Windows (PowerShell):
+**Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Linux / macOS:
+**Linux / macOS:**
 
 ```bash
 python -m venv .venv
@@ -92,7 +92,7 @@ uvicorn app.main:app --reload
 
 A documentação interativa da API estará disponível em:
 
-http://127.0.0.1:8000/docs
+[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
 ## Endpoints
 
