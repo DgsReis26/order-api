@@ -15,9 +15,8 @@ from app.models import (
 Base.metadata.create_all(bind=engine)
 
 
-def seed_coupons():
-    db = SessionLocal()
-
+def seed_coupons(session_factory=SessionLocal):
+    db = session_factory()
     try:
         coupons = [
             {
@@ -33,22 +32,17 @@ def seed_coupons():
                 "max_uses": 2,
             },
         ]
-
         for coupon_data in coupons:
             existing_coupon = (
                 db.query(db_models.Coupon)
                 .filter(db_models.Coupon.code == coupon_data["code"])
                 .first()
             )
-
             if existing_coupon is None:
                 db.add(db_models.Coupon(**coupon_data))
-
         db.commit()
-
     finally:
         db.close()
-
 
 seed_coupons()
 

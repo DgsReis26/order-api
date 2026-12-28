@@ -1,34 +1,13 @@
 import pytest
-from fastapi.testclient import TestClient
-
-from app.database import SessionLocal
-from app.db_models import Order
-from app.main import app
-
-client = TestClient(app)
 
 
-@pytest.fixture(autouse=True)
-def reset_state():
-    db = SessionLocal()
-
-    db.query(Order).delete()
-    db.commit()
-
-    yield
-
-    db.query(Order).delete()
-    db.commit()
-    db.close()
-
-
-def test_health_check():
+def test_health_check(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_create_order_without_coupon():
+def test_create_order_without_coupon(client):
     payload = {
         "customer_id": 1,
         "item": "Rato sem fios",
@@ -45,7 +24,7 @@ def test_create_order_without_coupon():
     assert data["total"] == 100.0
 
 
-def test_create_order_with_percent_coupon():
+def test_create_order_with_percent_coupon(client):
     payload = {
         "customer_id": 1,
         "item": "Teclado mecânico",
@@ -62,7 +41,7 @@ def test_create_order_with_percent_coupon():
     assert data["total"] == 90.0
 
 
-def test_create_order_with_fixed_coupon():
+def test_create_order_with_fixed_coupon(client):
     payload = {
         "customer_id": 2,
         "item": "Monitor",
@@ -79,7 +58,7 @@ def test_create_order_with_fixed_coupon():
     assert data["total"] == 130.0
 
 
-def test_fixed_coupon_does_not_exceed_subtotal():
+def test_fixed_coupon_does_not_exceed_subtotal(client):
     payload = {
         "customer_id": 2,
         "item": "Cabo HDMI",
@@ -95,7 +74,7 @@ def test_fixed_coupon_does_not_exceed_subtotal():
     assert data["total"] == 0.0
 
 
-def test_create_order_with_invalid_coupon_returns_400():
+def test_create_order_with_invalid_coupon_returns_400(client):
     payload = {
         "customer_id": 1,
         "item": "Headset",
@@ -119,12 +98,12 @@ def test_create_order_with_invalid_coupon_returns_400():
         {"customer_id": 1, "item": "Rato", "quantity": 1, "unit_price": -15.0},
     ],
 )
-def test_create_order_validation_errors_return_422(invalid_payload):
+def test_create_order_validation_errors_return_422(client, invalid_payload):
     response = client.post("/orders", json=invalid_payload)
     assert response.status_code == 422
 
 
-def test_get_and_delete_order_flow():
+def test_get_and_delete_order_flow(client):
     created = client.post(
         "/orders",
         json={
@@ -149,7 +128,7 @@ def test_get_and_delete_order_flow():
     assert not_found.json()["detail"] == "Order not found"
 
 
-def test_list_coupons():
+def test_list_coupons(client):
     response = client.get("/coupons")
 
     assert response.status_code == 200

@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base, get_db
-from app.main import app
+from app.main import app, seed_coupons
 
 
 @pytest.fixture()
@@ -21,6 +21,7 @@ def client(tmp_path):
     )
 
     Base.metadata.create_all(bind=engine)
+    seed_coupons(TestingSessionLocal)
 
     def override_get_db():
         db = TestingSessionLocal()
