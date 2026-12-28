@@ -25,6 +25,9 @@ def calculate_discount(
     if coupon is None:
         raise HTTPException(status_code=400, detail="Invalid coupon code")
 
+    if coupon.max_uses is not None and coupon.uses_count >= coupon.max_uses:
+        raise HTTPException(status_code=400, detail="Coupon usage limit reached")
+
     if coupon.discount_type == "percent":
         discount = round(
             subtotal * (coupon.discount_value / 100.0),

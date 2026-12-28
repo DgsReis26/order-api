@@ -37,3 +37,5 @@ class Coupon(Base):
     code = Column(String(30), unique=True, nullable=False)
     discount_type = Column(String(20), nullable=False)
     discount_value = Column(Float, nullable=False)
+    max_uses = Column(Integer, nullable=True)
+    uses_count = Column(Integer, nullable=False, default=0, server_default="0")

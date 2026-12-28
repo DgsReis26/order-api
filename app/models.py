@@ -36,4 +36,6 @@ class CouponResponse(BaseModel):
     id: int
     code: str
     discount_type: str
-    discount_value: float   
+    discount_value: float
+    max_uses: int | None
+    uses_count: int

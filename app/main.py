@@ -24,11 +24,13 @@ def seed_coupons():
                 "code": "SAVE10",
                 "discount_type": "percent",
                 "discount_value": 10.0,
+                "max_uses": 5,
             },
             {
                 "code": "OFF20",
                 "discount_type": "fixed",
                 "discount_value": 20.0,
+                "max_uses": 2,
             },
         ]
 
@@ -110,6 +112,15 @@ def create_order(
         discount=discount,
         total=total,
     )
+
+    if applied_code is not None:
+        coupon = (
+            db.query(db_models.Coupon)
+            .filter(db_models.Coupon.code == applied_code)
+            .first()
+        )
+        if coupon is not None:
+            coupon.uses_count += 1
 
     db.add(order)
     db.commit()
