@@ -1,7 +1,13 @@
-
-from sqlalchemy import Column, Integer, String, Float
+import enum
+from sqlalchemy import Column, Enum, Integer, String, Float
 
 from app.database import Base
+
+
+class OrderStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    PAID = "PAID"
+    CANCELLED = "CANCELLED"
 
 
 class Order(Base):
@@ -16,6 +22,12 @@ class Order(Base):
     subtotal = Column(Float, nullable=False)
     discount = Column(Float, nullable=False)
     total = Column(Float, nullable=False)
+    status = Column(
+        Enum(OrderStatus, name="order_status"),
+        nullable=False,
+        default=OrderStatus.PENDING,
+        server_default=OrderStatus.PENDING.value,
+    )
 
 
 class Coupon(Base):
