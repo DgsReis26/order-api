@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
 
+from app.db_models import OrderStatus
+
 
 class OrderCreate(BaseModel):
     customer_id: int = Field(..., gt=0)
@@ -11,7 +13,7 @@ class OrderCreate(BaseModel):
 
 class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    
+
     id: int
     customer_id: int
     item: str
@@ -21,6 +23,11 @@ class OrderResponse(BaseModel):
     subtotal: float
     discount: float
     total: float
+    status: OrderStatus
+
+
+class OrderStatusUpdate(BaseModel):
+    status: OrderStatus
 
 
 class CouponResponse(BaseModel):
@@ -29,4 +36,4 @@ class CouponResponse(BaseModel):
     id: int
     code: str
     discount_type: str
-    discount_value: float
+    discount_value: float   

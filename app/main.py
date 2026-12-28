@@ -1,11 +1,15 @@
-
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 
 from app import db_models
 from app.database import Base, engine, get_db, SessionLocal
 from app.coupons import calculate_discount
-from app.models import OrderCreate, OrderResponse, CouponResponse
+from app.models import (
+    OrderCreate,
+    OrderResponse,
+    OrderStatusUpdate,
+    CouponResponse,
+)
 
 
 Base.metadata.create_all(bind=engine)
@@ -127,6 +131,27 @@ def get_order(
     db: Session = Depends(get_db),
 ) -> db_models.Order:
     return find_order(order_id, db)
+
+
+@app.patch("/orders/{order_id}/status", response_model=OrderResponse)
+def update_order_status(
+    order_id: int,
+    payload: OrderStatusUpdate,
+    db: Session = Depends(get_db),
+) -> db_models.Order:
+    order = find_order(order_id, db)
+
+    if order.status == db_models.OrderStatus.CANCELLED and payload.status != db_models.OrderStatus.CANCELLED:
+        raise HTTPException(
+            status_code=400,
+            detail="Cancelled orders cannot change status",
+        )
+
+    order.status = payload.status
+    db.commit()
+    db.refresh(order)
+
+    return order
 
 
 @app.delete("/orders/{order_id}", status_code=204)
